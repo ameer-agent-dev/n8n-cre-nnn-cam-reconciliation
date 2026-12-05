@@ -1,0 +1,417 @@
+{
+  "name": "CRE NNN: Verified Lease Abstract Importer",
+  "description": "Imports lease abstracts (CSV or JSON) ONLY if human_verified === true, verified_by is populated, and enums are valid; else rejects with HTTP 422 + Outlook notice.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "94433521-f91e-5981-bfdc-7306d3914b14",
+      "name": "Note 1: CRE NNN: Verified Lease Abstract Imp",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -316
+      ],
+      "parameters": {
+        "content": "## CRE NNN: Verified Lease Abstract Importer\nStrict human_verified === true + verified_by + valid enum gate -> Transactional Upsert (200) | Reject (422 + Outlook Notice)",
+        "width": 2424,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "a15f57ac-16e5-5e88-a1fb-cf9f7a3c25fd",
+      "name": "Note 2: 1. CSV/JSON Normalization",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -160
+      ],
+      "parameters": {
+        "content": "### 1. CSV/JSON Normalization\nUnified lease abstract intake",
+        "width": 1132,
+        "height": 112,
+        "color": 5
+      }
+    },
+    {
+      "id": "5788e8e9-b07d-5bc7-b90a-4932ba9df806",
+      "name": "Note 3: 2. Verification Gate & Persistence",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        -160
+      ],
+      "parameters": {
+        "content": "### 2. Verification Gate & Persistence\nBlocks unverified lease abstracts (422)",
+        "width": 1160,
+        "height": 112,
+        "color": 4
+      }
+    },
+    {
+      "id": "78d09bca-c990-548d-89b9-a28414e5d255",
+      "name": "Lease Abstract Import Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        110
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cre/lease-import",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "36d541ba-3bed-5307-81d4-5cd7f07f10f8"
+    },
+    {
+      "id": "42b34e7b-d875-56e4-ae2c-ab8e6f3a5c40",
+      "name": "Switch CSV vs JSON",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        308,
+        110
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "ea45ddd1-892a-544e-9ba8-acac0fa8ed57",
+                    "leftValue": "={{ $json.headers?.['content-type']?.includes('csv') ? 'csv' : 'json' }}",
+                    "rightValue": "csv",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "csv"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "95e8f997-098f-5541-8158-aadfef60c985",
+                    "leftValue": "={{ $json.headers?.['content-type']?.includes('csv') ? 'csv' : 'json' }}",
+                    "rightValue": "json",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "json"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8902bc76-7865-5b6d-a4a4-85f97c115adb",
+      "name": "Extract Lease CSV",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        616,
+        0
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {}
+      }
+    },
+    {
+      "id": "dfaaf51b-9fca-5a6b-92ad-32d0a909395b",
+      "name": "Unify Lease Payload",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        924,
+        110
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "42db8002-8a8a-5fc9-b2ce-f07d6b58e755",
+      "name": "Human-Verification & Enum Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        110
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Blocks unverified lease abstracts from entering financial reconciliation\nconst VALID_CAPS = new Set(['NONE', 'CUMULATIVE', 'NON_CUMULATIVE']);\nconst d = $input.first()?.json?.body || $input.first()?.json || {};\nconst ok = d.human_verified === true && Boolean(String(d.verified_by || '').trim()) && VALID_CAPS.has(String(d.cam_cap_type || 'NONE'));\nreturn [{ json: { ...d, gate_passed: ok } }];"
+      },
+      "notes": "Why Code: Enforces strict human_verified === true + verified_by + valid cap enum.",
+      "notesInFlow": true
+    },
+    {
+      "id": "dd0b96a1-b58e-5147-b071-a28408fa2835",
+      "name": "Human Verified & Valid Enums?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        110
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "7d154908-8f2c-5e22-8566-4a1384a18ce4",
+              "leftValue": "={{ Boolean($json.gate_passed) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "2980f3bd-1973-57b0-b024-efcd712b3c4c",
+      "name": "Transactional Upsert Lease",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1876,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO cre_cam.leases (lease_id, property_id, tenant_name, tenant_email, leased_rsf, lease_start_date, lease_end_date, anniversary_month, cam_cap_type, cam_cap_pct, human_verified, verified_by)\nVALUES ('{{ $json.lease_id }}', '{{ $json.property_id }}', '{{ $json.tenant_name }}', '{{ $json.tenant_email }}', {{ Number($json.leased_rsf || 1000) }}, '{{ $json.lease_start_date }}', '{{ $json.lease_end_date }}', {{ Number($json.anniversary_month || 1) }}, '{{ $json.cam_cap_type || \"NONE\" }}', {{ Number($json.cam_cap_pct || 0.05) }}, TRUE, '{{ $json.verified_by }}')\nON CONFLICT (lease_id) DO UPDATE SET cam_cap_type = EXCLUDED.cam_cap_type, verified_by = EXCLUDED.verified_by;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "6b88168e-d4bd-50b5-83e7-85be69afbb87",
+      "name": "Respond 200 Lease Imported",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2184,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "options": {
+          "responseCode": 200
+        },
+        "responseBody": "={{ JSON.stringify({ status: \"IMPORTED\", lease_id: $(\"Human-Verification & Enum Gate\").item.json.lease_id }) }}"
+      }
+    },
+    {
+      "id": "2eb22d3f-bc9e-5576-9807-e456c3287a15",
+      "name": "Respond 422 Unverified Rejected",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1876,
+        264
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "options": {
+          "responseCode": 422
+        },
+        "responseBody": "={{ JSON.stringify({ error: \"unverified_lease\", message: \"human_verified must be true and verified_by populated\" }) }}"
+      }
+    },
+    {
+      "id": "5201237d-a344-5646-b018-53f8908ff953",
+      "name": "Outlook Notice: Unverified Lease Rejected",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2184,
+        264
+      ],
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL || 'automation@local.test' }}",
+        "toEmail": "={{ $env.ASSET_MANAGER_EMAIL || 'asset-management@creops.local' }}",
+        "subject": "[CRE NNN 422] Unverified Lease Abstract Rejected",
+        "html": "={{ '<p>Lease ' + ($('Human-Verification & Enum Gate').item.json.lease_id || 'UNKNOWN') + ' rejected: missing human_verified sign-off.</p>' }}",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "name": "SMTP"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Lease Abstract Import Webhook": {
+      "main": [
+        [
+          {
+            "node": "Switch CSV vs JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch CSV vs JSON": {
+      "main": [
+        [
+          {
+            "node": "Extract Lease CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unify Lease Payload",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Extract Lease CSV": {
+      "main": [
+        [
+          {
+            "node": "Unify Lease Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unify Lease Payload": {
+      "main": [
+        [
+          {
+            "node": "Human-Verification & Enum Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human-Verification & Enum Gate": {
+      "main": [
+        [
+          {
+            "node": "Human Verified & Valid Enums?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Verified & Valid Enums?": {
+      "main": [
+        [
+          {
+            "node": "Transactional Upsert Lease",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 422 Unverified Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transactional Upsert Lease": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 Lease Imported",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond 422 Unverified Rejected": {
+      "main": [
+        [
+          {
+            "node": "Outlook Notice: Unverified Lease Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/New_York",
+    "errorWorkflow": "__REF_ERROR_DLQ_ID__"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "cre-ops"
+    },
+    {
+      "name": "intake"
+    },
+    {
+      "name": "leases"
+    }
+  ]
+}

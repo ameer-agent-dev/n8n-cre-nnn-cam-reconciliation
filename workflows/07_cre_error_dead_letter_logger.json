@@ -1,0 +1,143 @@
+{
+  "name": "CRE NNN: Error Handler & Dead-Letter Logger",
+  "description": "Attached to all CRE NNN workflows: persists failures to cre_cam.workflow_dead_letter and sends Outlook SMTP ops alerts.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "61d51ea1-803e-544c-aa61-9cbc4d3e2d28",
+      "name": "Note 1: CRE NNN: Error Handler & Dead-Letter",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -316
+      ],
+      "parameters": {
+        "content": "## CRE NNN: Error Handler & Dead-Letter Logger\nAttached to all 6 CRE NNN workflows | Postgres DLQ + Outlook/Mailpit SMTP escalation",
+        "width": 912,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "069fa4af-3f97-5775-b908-675139619c9f",
+      "name": "Note 2: 1. Capture, Persist & Alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -160
+      ],
+      "parameters": {
+        "content": "### 1. Capture, Persist & Alert\nError Trigger -> cre_cam.workflow_dead_letter -> Outlook SMTP",
+        "width": 880,
+        "height": 112,
+        "color": 3
+      }
+    },
+    {
+      "id": "e8c86491-d7f2-5c57-bd28-1131e2dc5a05",
+      "name": "Shared Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "2498d15f-f795-59d9-b5ca-6f7e194f7aaf",
+      "name": "Insert cre_cam.workflow_dead_letter",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        336,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO cre_cam.workflow_dead_letter (workflow_name, execution_id, failed_node, error_message) VALUES ('{{ $json.workflow?.name || \"CRE NNN\" }}', '{{ $json.execution?.id || \"\" }}', '{{ $json.execution?.lastNodeExecuted || \"\" }}', '{{ ($json.execution?.error?.message || \"err\").replace(/'/g, \"''\") }}');",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "8a2c12d2-340c-564e-a735-e69f0e54c987",
+      "name": "Send Outlook Ops Alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL || 'automation@local.test' }}",
+        "toEmail": "={{ $env.OPS_ALERT_EMAIL || 'property-ops@creops.local' }}",
+        "subject": "[CRE NNN DLQ] CAM Workflow Error Alert",
+        "html": "={{ '<p>Workflow: ' + $('Shared Error Trigger').item.json.workflow?.name + '</p><p>Error: ' + $('Shared Error Trigger').item.json.execution?.error?.message + '</p>' }}",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "name": "SMTP"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Shared Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Insert cre_cam.workflow_dead_letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert cre_cam.workflow_dead_letter": {
+      "main": [
+        [
+          {
+            "node": "Send Outlook Ops Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/New_York"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "cre-ops"
+    },
+    {
+      "name": "error-handler"
+    },
+    {
+      "name": "dlq"
+    }
+  ]
+}

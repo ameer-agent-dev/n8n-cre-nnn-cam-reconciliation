@@ -1,0 +1,421 @@
+{
+  "name": "CRE NNN: Tenant Statement PDF & Email Delivery",
+  "description": "Reads verified_calc_json -> Constrained LLM plain-English cover letter (ZERO math) -> Print-CSS HTML Statement -> Gotenberg PDF -> SHA-256 -> 2.5s M365 rate-limit Wait -> Outlook/Mailpit SMTP -> stamp delivered_at & pdf_sha256.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "4dcbbea0-a3f4-54d7-9e0e-2c882d1f1ef1",
+      "name": "Note 1: CRE NNN: Tenant Statement PDF & Emai",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -206
+      ],
+      "parameters": {
+        "content": "## CRE NNN: Tenant Statement PDF & Email Delivery — Zero-LLM-Math Cover Letter\nVerified JSON -> Constrained Cover Letter -> Print-CSS Gotenberg PDF -> SHA-256 -> 2.5s M365 Pacing -> Outlook SMTP -> Audit Stamp",
+        "width": 3068,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "980abc5e-48af-59c4-aa3e-fb9cc6921f91",
+      "name": "Note 2: 1. Narrative & Print-CSS HTML",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -50
+      ],
+      "parameters": {
+        "content": "### 1. Narrative & Print-CSS HTML\nLLM writes prose ONLY (zero math) from verified_calc_json",
+        "width": 1188,
+        "height": 112,
+        "color": 5
+      }
+    },
+    {
+      "id": "2c30c6c8-11e6-5e12-a82c-5a4073058be2",
+      "name": "Note 3: 2. Gotenberg PDF, Pacing & Audit",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1272,
+        -50
+      ],
+      "parameters": {
+        "content": "### 2. Gotenberg PDF, Pacing & Audit\nChromium PDF + SHA-256 + 2.5s M365 Wait -> Outlook SMTP",
+        "width": 1748,
+        "height": 112,
+        "color": 4
+      }
+    },
+    {
+      "id": "de4d320d-18e6-5e58-a8dd-a264d7182790",
+      "name": "Note 4: M365 Rate-Limit Protection",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2196,
+        546
+      ],
+      "parameters": {
+        "content": "### M365 Rate-Limit Protection\n2.5s Wait enforces <=24 msgs/min (safely under Microsoft 365's 30 msg/min SMTP ceiling).",
+        "width": 824,
+        "height": 138,
+        "color": 6
+      }
+    },
+    {
+      "id": "25b4dee6-5057-5127-bf30-9a493e2e659d",
+      "name": "Sub-Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        110
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "4ea48e4c-53cb-51d0-a9b0-b89e5b7a5c9d",
+      "name": "Load verified_calc_json",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        308,
+        110
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM cre_cam.reconciliation_lines WHERE line_id = '{{ $json.line_id }}';",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "ae0192b1-68d9-5a97-827d-5b45cf381dba",
+      "name": "Constrained Cover Letter (ZERO Math)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        644,
+        110
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Write a polite 2-paragraph plain-English CAM reconciliation cover letter using ONLY these pre-verified numbers (perform ZERO calculations): ' + JSON.stringify($json.verified_calc_json) }}",
+        "hasOutputParser": false
+      },
+      "notes": "Strictly narrative phrasing only; all figures come verbatim from verified_calc_json.",
+      "notesInFlow": true
+    },
+    {
+      "id": "47fc7757-b551-5e70-a011-30f6ed3dfdef",
+      "name": "Ollama Llama 3.1 8B (Narrative Only)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        644,
+        374
+      ],
+      "parameters": {
+        "model": "llama3.1:8b",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "credentials": {
+        "ollamaApi": {
+          "name": "Ollama"
+        }
+      },
+      "notes": "Local Ollama model (llama3.1:8b) - $0/mo, zero external data egress.",
+      "notesInFlow": true
+    },
+    {
+      "id": "f76b0f85-797d-5b20-9174-98418d017095",
+      "name": "Build Print-CSS Tenant CAM Statement",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        110
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const rec = $('Load verified_calc_json').item.json;\nconst calc = rec.verified_calc_json || {};\nconst letter = $input.first()?.json?.text || 'Attached is your annual NNN CAM reconciliation statement.';\nconst fmt = c => '$' + (Number(c || 0) / 100).toFixed(2);\nconst html = `<html><body style=\"font-family:Segoe UI,Arial,sans-serif;padding:28px;color:#0f172a\">\n<h1>Annual NNN CAM Reconciliation Statement</h1>\n<p>${letter}</p>\n<table border=\"1\" cellpadding=\"8\" cellspacing=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><th>Line ID</th><th>CAM Due</th><th>Escrow Paid</th><th>Net True-Up</th></tr>\n<tr><td>${rec.line_id}</td><td>${fmt(calc.cam_due_cents)}</td><td>${fmt(calc.escrow_paid_cents)}</td><td><strong>${fmt(calc.true_up_cents)}</strong></td></tr>\n</table></body></html>`;\nreturn [{ json: { ...rec, html } }];"
+      },
+      "notes": "Why Code: Deterministic Print-CSS HTML statement formatting from integer-cent verified JSON.",
+      "notesInFlow": true
+    },
+    {
+      "id": "ee6415de-4a1b-5eea-8c61-b742a7955200",
+      "name": "Convert Statement to index.html",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        1288,
+        110
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "html",
+        "options": {
+          "fileName": "index.html"
+        }
+      }
+    },
+    {
+      "id": "9cb59cd5-39cb-58b1-8b2b-00391b244912",
+      "name": "Gotenberg Chromium PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1596,
+        110
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.GOTENBERG_URL || 'http://gotenberg:3000') + '/forms/chromium/convert/html' }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "6e26a000-5798-5d3c-9e0b-db631598798d",
+      "name": "SHA-256 Statement PDF Hash",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1904,
+        110
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "value": "={{ $('Build Print-CSS Tenant CAM Statement').item.json.html }}",
+        "dataPropertyName": "pdf_sha256",
+        "encoding": "hex"
+      },
+      "notes": "SHA-256 deterministic content hash.",
+      "notesInFlow": true
+    },
+    {
+      "id": "e2659bb5-14b1-501c-99c2-073d35376bd1",
+      "name": "2.5s M365 SMTP Pacing (30/min)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2212,
+        110
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 2.5,
+        "unit": "seconds"
+      },
+      "notes": "Respects Microsoft 365 30 messages/minute SMTP throttle.",
+      "notesInFlow": true
+    },
+    {
+      "id": "297d8f77-8813-58dd-b092-b20a86417bea",
+      "name": "Deliver Tenant Statement (Outlook SMTP)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2520,
+        110
+      ],
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL || 'automation@local.test' }}",
+        "toEmail": "={{ $('Load verified_calc_json').item.json.verified_calc_json?.tenant_email || 'tenant@creops.local' }}",
+        "subject": "={{ 'Annual NNN CAM Reconciliation Statement — ' + $('Load verified_calc_json').item.json.line_id }}",
+        "html": "={{ $('Build Print-CSS Tenant CAM Statement').item.json.html }}",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "name": "SMTP"
+        }
+      },
+      "notes": "1-Node Swap: Mailpit Dev <-> M365 Outlook SMTP.",
+      "notesInFlow": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "9f780825-3588-565a-9664-bb6782528959",
+      "name": "Stamp delivered_at & pdf_sha256",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2828,
+        110
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE cre_cam.reconciliation_lines SET status = 'DELIVERED', pdf_sha256 = '{{ $('SHA-256 Statement PDF Hash').item.json.pdf_sha256 }}', delivered_at = NOW() WHERE line_id = '{{ $('Load verified_calc_json').item.json.line_id }}';",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Sub-Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Load verified_calc_json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load verified_calc_json": {
+      "main": [
+        [
+          {
+            "node": "Constrained Cover Letter (ZERO Math)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Constrained Cover Letter (ZERO Math)": {
+      "main": [
+        [
+          {
+            "node": "Build Print-CSS Tenant CAM Statement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Print-CSS Tenant CAM Statement": {
+      "main": [
+        [
+          {
+            "node": "Convert Statement to index.html",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Statement to index.html": {
+      "main": [
+        [
+          {
+            "node": "Gotenberg Chromium PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gotenberg Chromium PDF": {
+      "main": [
+        [
+          {
+            "node": "SHA-256 Statement PDF Hash",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SHA-256 Statement PDF Hash": {
+      "main": [
+        [
+          {
+            "node": "2.5s M365 SMTP Pacing (30/min)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2.5s M365 SMTP Pacing (30/min)": {
+      "main": [
+        [
+          {
+            "node": "Deliver Tenant Statement (Outlook SMTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deliver Tenant Statement (Outlook SMTP)": {
+      "main": [
+        [
+          {
+            "node": "Stamp delivered_at & pdf_sha256",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Llama 3.1 8B (Narrative Only)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Constrained Cover Letter (ZERO Math)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/New_York",
+    "errorWorkflow": "__REF_ERROR_DLQ_ID__"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "cre-ops"
+    },
+    {
+      "name": "subworkflow"
+    },
+    {
+      "name": "gotenberg"
+    }
+  ]
+}

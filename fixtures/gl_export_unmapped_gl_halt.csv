@@ -1,0 +1,2 @@
+expense_id,property_id,fiscal_year,gl_code,vendor_name,work_order_ref,amount_usd,expense_date
+EXP-999,PROP-OH-01,2026,7499,Unmapped Contractor LLC,WO-9999,18500.00,2026-05-01

@@ -1,0 +1,4 @@
+expense_id,property_id,fiscal_year,gl_code,vendor_name,work_order_ref,amount_usd,expense_date
+EXP-101,PROP-OH-01,2026,6100,Great Lakes Commercial Ins.,WO-1001,148000.00,2026-01-15
+EXP-102,PROP-OH-01,2026,6200,Midwest Snow & Turf LLC,WO-1002,94000.00,2026-02-10
+EXP-103,PROP-OH-01,2026,6300,Columbus Municipal Utilities,WO-1003,68000.00,2026-03-05

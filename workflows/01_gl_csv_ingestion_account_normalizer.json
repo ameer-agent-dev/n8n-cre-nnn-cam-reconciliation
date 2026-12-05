@@ -1,0 +1,466 @@
+{
+  "name": "CRE NNN: GL CSV Ingestion & Account Normalizer",
+  "description": "Ingests QuickBooks/AppFolio/Yardi GL CSVs, maps against cre_cam.gl_account_mapping into integer cents, halts with INTAKE_HALTED_UNMAPPED_GL on any unmapped GL code, else idempotently upserts gl_expenses.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "1897490b-4c11-58f0-98e6-863fc0ba2aec",
+      "name": "Note 1: CRE NNN: GL CSV Ingestion & Account ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -316
+      ],
+      "parameters": {
+        "content": "## CRE NNN: GL CSV Ingestion & Account Normalizer — Zero Unmapped Expense Leakage\nQuickBooks/AppFolio/Yardi CSV -> Integer-Cent Normalizer -> Hard Halt (INTAKE_HALTED_UNMAPPED_GL) on Unknown GL | Idempotent Upsert",
+        "width": 2452,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "1289af7c-e5d1-5982-9e00-7e4384e4b334",
+      "name": "Note 2: 1. CSV Extract & Map Join",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -160
+      ],
+      "parameters": {
+        "content": "### 1. CSV Extract & Map Join\nJoins raw GL CSV with cre_cam.gl_account_mapping",
+        "width": 852,
+        "height": 112,
+        "color": 5
+      }
+    },
+    {
+      "id": "75f167e2-e68e-5a64-a66d-cc99181aa48c",
+      "name": "Note 3: 2. Fail-Closed GL Validator",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        936,
+        -160
+      ],
+      "parameters": {
+        "content": "### 2. Fail-Closed GL Validator\nConverts to integer cents; flags unmapped codes",
+        "width": 516,
+        "height": 112,
+        "color": 3
+      }
+    },
+    {
+      "id": "501c02d8-0772-5988-b4b9-af6d0bd076ce",
+      "name": "Note 4: 3. Halt Alert vs Upsert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        -160
+      ],
+      "parameters": {
+        "content": "### 3. Halt Alert vs Upsert\nHalts + Outlook alert OR upserts gl_expenses",
+        "width": 824,
+        "height": 112,
+        "color": 4
+      }
+    },
+    {
+      "id": "04a1c004-7ff8-5d45-b912-d96deeaa20f3",
+      "name": "Note 5: Why Code + Zero Float Math?",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        936,
+        524
+      ],
+      "parameters": {
+        "content": "### Why Code + Zero Float Math?\nStores all USD amounts in integer cents (BIGINT) to prevent floating-point rounding drift across 115 tenants.",
+        "width": 852,
+        "height": 138,
+        "color": 1
+      }
+    },
+    {
+      "id": "157e90ce-3a59-5696-addd-f3b57f799855",
+      "name": "GL CSV Upload Webhook (Swap: Watch Folder)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        110
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cre/gl-csv-upload",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "notes": "Accepts QuickBooks/AppFolio/Yardi GL CSV exports.",
+      "notesInFlow": true,
+      "webhookId": "b653aa09-3684-5afb-9325-57b2eacc0bf9"
+    },
+    {
+      "id": "19b428e3-dd9a-5b1b-8ffe-94529ba348b0",
+      "name": "Extract GL CSV Rows",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        308,
+        110
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {}
+      }
+    },
+    {
+      "id": "f3892788-b1b4-56a4-89e7-41c2e7e27d43",
+      "name": "Load cre_cam.gl_account_mapping",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        308,
+        352
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT gl_code, cam_bucket FROM cre_cam.gl_account_mapping;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "294e64c0-e4e1-5dd9-ac45-7c1408a91aad",
+      "name": "Merge GL Rows + Account Map",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        644,
+        110
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "36cf5961-508f-5735-81ef-3cf78f28a542",
+      "name": "GL Schema Validator & Integer-Cent Mapper",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        952,
+        110
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Deterministic integer-cent GL mapper; ZERO floating-point currency math\nconst all = $input.all().map(x => x.json);\nconst map = new Map();\nconst rows = [];\nfor (const r of all) {\n  if (r.cam_bucket && !r.expense_id) map.set(String(r.gl_code), r.cam_bucket);\n  else rows.push(r);\n}\nconst unmapped = new Set();\nconst normalized = [];\nfor (const r of rows) {\n  const code = String(r.gl_code || '').trim();\n  const bucket = map.get(code);\n  if (!bucket) { unmapped.add(code || 'BLANK_GL'); continue; }\n  const cents = Math.round(Number(r.amount_usd || 0) * 100);\n  normalized.push({ ...r, gl_code: code, cam_bucket: bucket, amount_cents: cents });\n}\nreturn [{ json: { batch_id: `GL-${Date.now()}`, unmapped_count: unmapped.size, unmapped_codes: [...unmapped], rows: normalized } }];"
+      },
+      "notes": "Why Code: Enforces integer-cent conversion & hard fail-closed halt on any unmapped GL code.",
+      "notesInFlow": true
+    },
+    {
+      "id": "99a0dbe7-dd95-5211-8a0b-1f328d49f151",
+      "name": "Unmapped GL Codes > 0?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1260,
+        110
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "d833eb3d-b9ef-5107-b179-2daabe02b793",
+              "leftValue": "={{ Number($json.unmapped_count || 0) > 0 }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "6479e782-61b7-56ee-beca-60b677a4e355",
+      "name": "Log INTAKE_HALTED_UNMAPPED_GL",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1596,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO cre_cam.gl_intake_batches (batch_id, status, unmapped_codes) VALUES ('{{ $json.batch_id }}', 'INTAKE_HALTED_UNMAPPED_GL', ARRAY['{{ ($json.unmapped_codes || []).join(\",\") }}']);",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "c36c784d-78b2-5e70-83b4-2d5eccc437e3",
+      "name": "Outlook Alert: Unmapped GL Codes",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1904,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL || 'automation@local.test' }}",
+        "toEmail": "={{ $env.ASSET_MANAGER_EMAIL || 'asset-management@creops.local' }}",
+        "subject": "[CRE NNN HALT] Unmapped GL Codes Detected in CAM Intake",
+        "html": "={{ '<p>Intake halted. Unmapped GL codes: ' + JSON.stringify($('GL Schema Validator & Integer-Cent Mapper').item.json.unmapped_codes) + '</p>' }}",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "name": "SMTP"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "ad309c76-0d5f-5a84-8e03-7c844ff37381",
+      "name": "Stop: INTAKE_HALTED_UNMAPPED_GL",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2212,
+        0
+      ],
+      "parameters": {
+        "errorMessage": "GL CSV intake halted due to unmapped GL account codes."
+      },
+      "notes": "Halts execution and triggers shared DLQ workflow.",
+      "notesInFlow": true
+    },
+    {
+      "id": "4f576711-b5fb-5c86-9e94-e0922c170a90",
+      "name": "Split Out Normalized GL Rows",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1596,
+        264
+      ],
+      "parameters": {
+        "fieldToSplitOut": "rows",
+        "options": {}
+      }
+    },
+    {
+      "id": "295fa02a-9b90-5a54-9ac9-6f7071bb20e7",
+      "name": "Upsert cre_cam.gl_expenses",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1904,
+        264
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO cre_cam.gl_expenses (expense_id, property_id, fiscal_year, gl_code, cam_bucket, vendor_name, work_order_ref, amount_cents, expense_date)\nVALUES ('{{ $json.expense_id }}', '{{ $json.property_id }}', {{ Number($json.fiscal_year || 2026) }}, '{{ $json.gl_code }}', '{{ $json.cam_bucket }}', '{{ $json.vendor_name }}', '{{ $json.work_order_ref || \"\" }}', {{ Number($json.amount_cents) }}, '{{ $json.expense_date || \"2026-06-01\" }}')\nON CONFLICT (expense_id) DO UPDATE SET amount_cents = EXCLUDED.amount_cents, cam_bucket = EXCLUDED.cam_bucket;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "c1c4d182-2d50-59cc-b0e1-f55df3f2f7ef",
+      "name": "Respond 200 GL Imported",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2212,
+        264
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "options": {
+          "responseCode": 200
+        },
+        "responseBody": "={{ JSON.stringify({ status: \"IMPORTED\" }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "GL CSV Upload Webhook (Swap: Watch Folder)": {
+      "main": [
+        [
+          {
+            "node": "Extract GL CSV Rows",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Load cre_cam.gl_account_mapping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract GL CSV Rows": {
+      "main": [
+        [
+          {
+            "node": "Merge GL Rows + Account Map",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load cre_cam.gl_account_mapping": {
+      "main": [
+        [
+          {
+            "node": "Merge GL Rows + Account Map",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge GL Rows + Account Map": {
+      "main": [
+        [
+          {
+            "node": "GL Schema Validator & Integer-Cent Mapper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GL Schema Validator & Integer-Cent Mapper": {
+      "main": [
+        [
+          {
+            "node": "Unmapped GL Codes > 0?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unmapped GL Codes > 0?": {
+      "main": [
+        [
+          {
+            "node": "Log INTAKE_HALTED_UNMAPPED_GL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Split Out Normalized GL Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log INTAKE_HALTED_UNMAPPED_GL": {
+      "main": [
+        [
+          {
+            "node": "Outlook Alert: Unmapped GL Codes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Outlook Alert: Unmapped GL Codes": {
+      "main": [
+        [
+          {
+            "node": "Stop: INTAKE_HALTED_UNMAPPED_GL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Normalized GL Rows": {
+      "main": [
+        [
+          {
+            "node": "Upsert cre_cam.gl_expenses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert cre_cam.gl_expenses": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 GL Imported",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/New_York",
+    "errorWorkflow": "__REF_ERROR_DLQ_ID__"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "cre-ops"
+    },
+    {
+      "name": "intake"
+    },
+    {
+      "name": "gl-normalizer"
+    }
+  ]
+}

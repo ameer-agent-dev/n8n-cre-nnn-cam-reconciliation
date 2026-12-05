@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:16.8-alpine
+    container_name: cre-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cre_cam_db}
+      POSTGRES_USER: ${POSTGRES_USER:-cre_cam}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cre_local_pass}
+    ports:
+      - "5437:5432"
+    volumes:
+      - ../sql/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+      - ../sql/002_seed_dev.sql:/docker-entrypoint-initdb.d/002_seed_dev.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cre_cam} -d ${POSTGRES_DB:-cre_cam_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gotenberg:
+    image: gotenberg/gotenberg:8.17.3
+    container_name: cre-gotenberg
+    ports:
+      - "3006:3000"
+
+  mailpit:
+    image: axllent/mailpit:v1.21.8
+    container_name: cre-mailpit
+    ports:
+      - "1030:1025"
+      - "8030:8025"
+
+  ollama:
+    image: ollama/ollama:0.5.7
+    container_name: cre-ollama
+    ports:
+      - "11438:11434"
+    volumes:
+      - cre_ollama_models:/root/.ollama
+
+volumes:
+  cre_ollama_models:

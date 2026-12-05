@@ -1,0 +1,785 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://github.com/ameer-agent-dev",
+  "elements": [
+    {
+      "id": "2923905dcd755be9",
+      "type": "text",
+      "x": 60,
+      "y": 36,
+      "width": 1600,
+      "height": 42,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "Commercial Real Estate NNN CAM & CPI Reconciliation Engine",
+      "fontSize": 30,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    },
+    {
+      "id": "ae96aa4f654f5030",
+      "type": "text",
+      "x": 60,
+      "y": 84,
+      "width": 1600,
+      "height": 28,
+      "angle": 0,
+      "strokeColor": "#475569",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "7 Modular Self-Hosted n8n Workflows | Zero LLM Math (Integer Cents) | US BLS CPI-U Sync, HMAC HITL & Gotenberg PDFs",
+      "fontSize": 17,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    },
+    {
+      "id": "1508d6bc41ae5314",
+      "type": "rectangle",
+      "x": 60,
+      "y": 170,
+      "width": 370,
+      "height": 132,
+      "angle": 0,
+      "strokeColor": "#D97706",
+      "backgroundColor": "#FEF3C7",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "guard",
+        "tag": "GUARDRAIL / HITL",
+        "title": "01. GL CSV Account Normalizer",
+        "body": "QuickBooks/AppFolio/Yardi CSV\nInteger Cents | Halt on Unmapped GL"
+      }
+    },
+    {
+      "id": "270f96c27c6251a9",
+      "type": "text",
+      "x": 76,
+      "y": 188,
+      "width": 338,
+      "height": 104,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "01. GL CSV Account Normalizer\nQuickBooks/AppFolio/Yardi CSV\nInteger Cents | Halt on Unmapped GL",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "1508d6bc41ae5314"
+    },
+    {
+      "id": "a6918dbb4e7c58f9",
+      "type": "rectangle",
+      "x": 550,
+      "y": 170,
+      "width": 370,
+      "height": 132,
+      "angle": 0,
+      "strokeColor": "#D97706",
+      "backgroundColor": "#FEF3C7",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "guard",
+        "tag": "GUARDRAIL / HITL",
+        "title": "02. Verified Lease Importer",
+        "body": "CSV/JSON | human_verified === true\n422 Reject Unverified Abstracts"
+      }
+    },
+    {
+      "id": "26285f282f3f550c",
+      "type": "text",
+      "x": 566,
+      "y": 188,
+      "width": 338,
+      "height": 104,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "02. Verified Lease Importer\nCSV/JSON | human_verified === true\n422 Reject Unverified Abstracts",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "a6918dbb4e7c58f9"
+    },
+    {
+      "id": "aed1cd60ee075f32",
+      "type": "rectangle",
+      "x": 1040,
+      "y": 170,
+      "width": 380,
+      "height": 132,
+      "angle": 0,
+      "strokeColor": "#0284C7",
+      "backgroundColor": "#E0F2FE",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "wf",
+        "tag": "WORKFLOW",
+        "title": "03. US BLS CPI-U Sync & Radar",
+        "body": "16th Monthly 06:00 ET | BLS v2/v1\nSplitInBatches(25) + 60d Radar"
+      }
+    },
+    {
+      "id": "ab92abda95655c83",
+      "type": "text",
+      "x": 1056,
+      "y": 188,
+      "width": 348,
+      "height": 104,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "03. US BLS CPI-U Sync & Radar\n16th Monthly 06:00 ET | BLS v2/v1\nSplitInBatches(25) + 60d Radar",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "aed1cd60ee075f32"
+    },
+    {
+      "id": "da937f7b928c58dc",
+      "type": "rectangle",
+      "x": 190,
+      "y": 434,
+      "width": 440,
+      "height": 152,
+      "angle": 0,
+      "strokeColor": "#0284C7",
+      "backgroundColor": "#E0F2FE",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "wf",
+        "tag": "WORKFLOW",
+        "title": "04. NNN CAM & CPI Engine",
+        "body": "SplitInBatches(1/Prop) | Anchor Carve-Outs\n95% Gross-Up | Caps | |z|>2.0 Anomaly\n>10% Variance -> 72h HMAC HITL"
+      }
+    },
+    {
+      "id": "30cfc4e5649e5b83",
+      "type": "text",
+      "x": 206,
+      "y": 452,
+      "width": 408,
+      "height": 124,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "04. NNN CAM & CPI Engine\nSplitInBatches(1/Prop) | Anchor Carve-Outs\n95% Gross-Up | Caps | |z|>2.0 Anomaly\n>10% Variance -> 72h HMAC HITL",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "da937f7b928c58dc"
+    },
+    {
+      "id": "e8d4a1f00e2553ea",
+      "type": "rectangle",
+      "x": 790,
+      "y": 434,
+      "width": 430,
+      "height": 152,
+      "angle": 0,
+      "strokeColor": "#D97706",
+      "backgroundColor": "#FEF3C7",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "guard",
+        "tag": "GUARDRAIL / HITL",
+        "title": "05. Asset Manager HMAC Handler",
+        "body": "GET /cre/hitl-decision\nVerify HMAC + TTL + Single-Use Nonce\nApprove | Hold | Recalculate (403 Replay)"
+      }
+    },
+    {
+      "id": "4d4a66d04f0d52be",
+      "type": "text",
+      "x": 806,
+      "y": 452,
+      "width": 398,
+      "height": 124,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "05. Asset Manager HMAC Handler\nGET /cre/hitl-decision\nVerify HMAC + TTL + Single-Use Nonce\nApprove | Hold | Recalculate (403 Replay)",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "e8d4a1f00e2553ea"
+    },
+    {
+      "id": "c6e8abeb4b2c592d",
+      "type": "rectangle",
+      "x": 190,
+      "y": 704,
+      "width": 440,
+      "height": 144,
+      "angle": 0,
+      "strokeColor": "#7C3AED",
+      "backgroundColor": "#F3E8FF",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "adapter",
+        "tag": "1-NODE SWAP",
+        "title": "06. Tenant Statement Delivery",
+        "body": "Constrained Cover Letter (ZERO Math)\nGotenberg PDF + SHA-256\n2.5s M365 Pacing -> Outlook SMTP"
+      }
+    },
+    {
+      "id": "a9f9f1d186bb56e6",
+      "type": "text",
+      "x": 206,
+      "y": 722,
+      "width": 408,
+      "height": 116,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "06. Tenant Statement Delivery\nConstrained Cover Letter (ZERO Math)\nGotenberg PDF + SHA-256\n2.5s M365 Pacing -> Outlook SMTP",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "c6e8abeb4b2c592d"
+    },
+    {
+      "id": "a184a3584c4a553e",
+      "type": "rectangle",
+      "x": 790,
+      "y": 704,
+      "width": 430,
+      "height": 144,
+      "angle": 0,
+      "strokeColor": "#E11D48",
+      "backgroundColor": "#FFE4E6",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "dlq",
+        "tag": "ERROR DLQ",
+        "title": "07. Shared Error DLQ Logger",
+        "body": "Attached to All 6 CRE Workflows\nworkflow_dead_letter + Outlook Ops"
+      }
+    },
+    {
+      "id": "3f479e2b356757c5",
+      "type": "text",
+      "x": 806,
+      "y": 722,
+      "width": 398,
+      "height": 116,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "07. Shared Error DLQ Logger\nAttached to All 6 CRE Workflows\nworkflow_dead_letter + Outlook Ops",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "a184a3584c4a553e"
+    },
+    {
+      "id": "c84a5eca670b5ff9",
+      "type": "rectangle",
+      "x": 1310,
+      "y": 434,
+      "width": 340,
+      "height": 414,
+      "angle": 0,
+      "strokeColor": "#059669",
+      "backgroundColor": "#DCFCE7",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "store",
+        "tag": "SELF-HOSTED INFRA",
+        "title": "Self-Hosted Infra ($0/mo)",
+        "body": "PostgreSQL 16 (BIGINT cents)\nGotenberg 8 Chromium PDF\nOllama 8B (Narrative Only)\nMailpit / M365 Outlook SMTP"
+      }
+    },
+    {
+      "id": "95e54f55db9a5b69",
+      "type": "text",
+      "x": 1326,
+      "y": 452,
+      "width": 308,
+      "height": 386,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "Self-Hosted Infra ($0/mo)\nPostgreSQL 16 (BIGINT cents)\nGotenberg 8 Chromium PDF\nOllama 8B (Narrative Only)\nMailpit / M365 Outlook SMTP",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "c84a5eca670b5ff9"
+    },
+    {
+      "id": "b499103156b65c37",
+      "type": "arrow",
+      "x": 245,
+      "y": 302,
+      "width": 75,
+      "height": 132,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          66
+        ],
+        [
+          75,
+          66
+        ],
+        [
+          75,
+          132
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "Verified GL Cents",
+        "pts": [
+          [
+            245,
+            302
+          ],
+          [
+            245,
+            368
+          ],
+          [
+            320,
+            368
+          ],
+          [
+            320,
+            434
+          ]
+        ],
+        "lpos": [
+          245,
+          368
+        ]
+      }
+    },
+    {
+      "id": "c7e52cced54a5f21",
+      "type": "arrow",
+      "x": 735,
+      "y": 302,
+      "width": 305,
+      "height": 132,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          66
+        ],
+        [
+          -305,
+          66
+        ],
+        [
+          -305,
+          132
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "Verified Leases",
+        "pts": [
+          [
+            735,
+            302
+          ],
+          [
+            735,
+            368
+          ],
+          [
+            430,
+            368
+          ],
+          [
+            430,
+            434
+          ]
+        ],
+        "lpos": [
+          582,
+          368
+        ]
+      }
+    },
+    {
+      "id": "1654882d08a7592f",
+      "type": "arrow",
+      "x": 1230,
+      "y": 302,
+      "width": 690,
+      "height": 132,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          66
+        ],
+        [
+          -690,
+          66
+        ],
+        [
+          -690,
+          132
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "BLS CPI Cache",
+        "pts": [
+          [
+            1230,
+            302
+          ],
+          [
+            1230,
+            368
+          ],
+          [
+            540,
+            368
+          ],
+          [
+            540,
+            434
+          ]
+        ],
+        "lpos": [
+          960,
+          368
+        ]
+      }
+    },
+    {
+      "id": "cb0cf6cd38da59dc",
+      "type": "arrow",
+      "x": 630,
+      "y": 482,
+      "width": 160,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          160,
+          0
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "HMAC HITL (>10%)",
+        "pts": [
+          [
+            630,
+            482
+          ],
+          [
+            790,
+            482
+          ]
+        ],
+        "lpos": [
+          710,
+          482
+        ]
+      }
+    },
+    {
+      "id": "cdc0073296415ba8",
+      "type": "arrow",
+      "x": 790,
+      "y": 542,
+      "width": 160,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -160,
+          0
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "Recalculate",
+        "pts": [
+          [
+            790,
+            542
+          ],
+          [
+            630,
+            542
+          ]
+        ],
+        "lpos": [
+          710,
+          542
+        ]
+      }
+    },
+    {
+      "id": "68980ab00ab75fd1",
+      "type": "arrow",
+      "x": 410,
+      "y": 586,
+      "width": 0,
+      "height": 118,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          118
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "Auto-Approved",
+        "pts": [
+          [
+            410,
+            586
+          ],
+          [
+            410,
+            704
+          ]
+        ],
+        "lpos": [
+          410,
+          645
+        ]
+      }
+    },
+    {
+      "id": "a544c0ba58b25c81",
+      "type": "arrow",
+      "x": 1005,
+      "y": 586,
+      "width": 465,
+      "height": 118,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          59
+        ],
+        [
+          -465,
+          59
+        ],
+        [
+          -465,
+          118
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "Approved",
+        "pts": [
+          [
+            1005,
+            586
+          ],
+          [
+            1005,
+            645
+          ],
+          [
+            540,
+            645
+          ],
+          [
+            540,
+            704
+          ]
+        ],
+        "lpos": [
+          770,
+          645
+        ]
+      }
+    }
+  ],
+  "appState": {
+    "gridSize": 20,
+    "viewBackgroundColor": "#FAF8F5"
+  },
+  "files": {}
+}

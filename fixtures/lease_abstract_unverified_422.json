@@ -1,0 +1,15 @@
+{
+  "lease_id": "LS-999",
+  "property_id": "PROP-OH-01",
+  "tenant_name": "Unverified Draft Tenant LLC",
+  "tenant_email": "ap@drafttenant.local",
+  "leased_rsf": 3200,
+  "lease_start_date": "2026-01-01",
+  "lease_end_date": "2031-12-31",
+  "anniversary_month": 1,
+  "cam_cap_type": "CUMULATIVE",
+  "cam_cap_pct": 0.05,
+  "human_verified": false,
+  "verified_by": "",
+  "expected_http_status": 422
+}

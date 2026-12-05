@@ -1,0 +1,527 @@
+{
+  "name": "CRE NNN: Asset Manager HMAC Approval Handler",
+  "description": "GET /cre/hitl-decision verifies HMAC-SHA256 + unexpired 72h TTL + unused single-use nonce + PENDING_REVIEW -> consumes nonce -> approve(Statement Delivery) / hold(ON_HOLD_DISPUTE) / recalculate(Reconciliation Engine).",
+  "active": false,
+  "nodes": [
+    {
+      "id": "6f6644c7-36c6-5894-8340-f23c28d9a753",
+      "name": "Note 1: CRE NNN: Asset Manager HMAC Approval",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -470
+      ],
+      "parameters": {
+        "content": "## CRE NNN: Asset Manager HMAC Approval Handler — Single-Use 72h Links\nVerifies HMAC-SHA256 + TTL + Unused Nonce + PENDING_REVIEW -> Consumes Nonce -> Approve | Hold | Recalculate (403 on Replay)",
+        "width": 2760,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "212be1f4-b9f6-5cbc-b8c9-4b5045be4467",
+      "name": "Note 2: 1. Cryptographic Verification",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -314
+      ],
+      "parameters": {
+        "content": "### 1. Cryptographic Verification\nHMAC + 72h TTL + single-use nonce gate (403 on replay)",
+        "width": 1440,
+        "height": 112,
+        "color": 3
+      }
+    },
+    {
+      "id": "c8d8d215-3bcc-515f-a7fd-35d4108580f1",
+      "name": "Note 3: 2. Consume & Dispatch Action",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1524,
+        -314
+      ],
+      "parameters": {
+        "content": "### 2. Consume & Dispatch Action\nApprove -> PDF | Hold -> DB | Recalc -> Engine",
+        "width": 1188,
+        "height": 112,
+        "color": 4
+      }
+    },
+    {
+      "id": "b7e4aca4-34bf-5d8e-9527-3fa18c72ac68",
+      "name": "GET /cre/hitl-decision",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        110
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "cre/hitl-decision",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "9b5d0905-1f84-5fb9-a803-7fb3b6e8ba22"
+    },
+    {
+      "id": "5cf3f992-90a7-5cca-9d61-eb53447dfae4",
+      "name": "Fetch Reconciliation Line & Nonce",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        308,
+        110
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM cre_cam.reconciliation_lines WHERE line_id = '{{ $json.query?.line_id }}';",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "83f79692-ffdd-52ba-8356-daa15de145ee",
+      "name": "Recompute Expected HMAC-SHA256",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        616,
+        110
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.line_id + ':' + $json.hitl_nonce }}",
+        "secret": "={{ $env.HITL_HMAC_SECRET || 'cre_cam_hmac_secret_2026' }}",
+        "dataPropertyName": "expected_sig",
+        "encoding": "hex"
+      },
+      "notes": "HMAC-SHA256 cryptographic signature.",
+      "notesInFlow": true
+    },
+    {
+      "id": "c3a15c5f-3e92-5a26-a68f-b89679d3bf3f",
+      "name": "Verify HMAC + 72h TTL + Unused Nonce",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        924,
+        110
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const q = $('GET /cre/hitl-decision').item.json.query || {};\nconst r = $input.first()?.json || {};\nconst validSig = String(q.sig || '') === String(r.expected_sig || '');\nconst notUsed = r.nonce_used === false;\nconst notExpired = r.nonce_expires_at ? (new Date(r.nonce_expires_at) > new Date()) : false;\nconst isPending = r.status === 'PENDING_REVIEW';\nreturn [{ json: { ...r, action: q.action || 'hold', authorized: Boolean(validSig && notUsed && notExpired && isPending) } }];"
+      },
+      "notes": "Why Code: Enforces cryptographic signature + TTL + single-use nonce + PENDING_REVIEW state.",
+      "notesInFlow": true
+    },
+    {
+      "id": "6749a969-b7e5-5a3e-8beb-54e3fc2a8817",
+      "name": "Valid Sig, TTL & Unused Nonce?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1232,
+        110
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "9957c447-dd68-52b4-bc50-1a0180537da0",
+              "leftValue": "={{ Boolean($json.authorized) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "d1a97cc4-94a9-57fe-b1ff-5bbd6134f76b",
+      "name": "Consume Single-Use Nonce",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE cre_cam.reconciliation_lines SET nonce_used = TRUE, updated_at = NOW() WHERE line_id = '{{ $json.line_id }}';",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "88fe5bb6-50d1-5556-86b6-044d8f40a255",
+      "name": "Route Asset Manager Decision",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1848,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "8b933286-a461-575e-ac9a-03035ad294bc",
+                    "leftValue": "={{ $('Verify HMAC + 72h TTL + Unused Nonce').item.json.action }}",
+                    "rightValue": "approve",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "approve"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "d15486ac-ac41-5591-a9d0-04e764a7eac6",
+                    "leftValue": "={{ $('Verify HMAC + 72h TTL + Unused Nonce').item.json.action }}",
+                    "rightValue": "hold",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "hold"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "6f51ed0a-3f7f-5296-ae01-468e5907578e",
+                    "leftValue": "={{ $('Verify HMAC + 72h TTL + Unused Nonce').item.json.action }}",
+                    "rightValue": "recalculate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "recalculate"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8872e0b2-5403-548a-9f92-87a3f2871dcc",
+      "name": "Approve -> Deliver Statement PDF",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2184,
+        -154
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__REF_STATEMENT_DELIVERY_ID__"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "d4fe0574-6c9d-5333-906c-20e75cc2913c",
+      "name": "Hold -> Set ON_HOLD_DISPUTE",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2184,
+        22
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE cre_cam.reconciliation_lines SET status = 'ON_HOLD_DISPUTE', updated_at = NOW() WHERE line_id = '{{ $('Verify HMAC + 72h TTL + Unused Nonce').item.json.line_id }}';",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "ad369b39-e1dc-5683-b654-a0d42cb16403",
+      "name": "Recalculate -> Run Engine",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2184,
+        198
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__REF_RECON_ENGINE_ID__"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "d03f8821-4224-5420-b9f7-622fa50ba401",
+      "name": "Respond 200 OK Decision HTML",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2520,
+        22
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "options": {
+          "responseCode": 200
+        },
+        "responseBody": "<html><body><h2>Decision Recorded</h2><p>Action processed cleanly.</p></body></html>"
+      }
+    },
+    {
+      "id": "8e28e414-e831-58dd-8d64-ddf010d22fee",
+      "name": "Respond 403 Invalid/Expired Token",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1540,
+        286
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "options": {
+          "responseCode": 403
+        },
+        "responseBody": "<html><body><h2>403 Forbidden</h2><p>Invalid, expired, or already-used approval link.</p></body></html>"
+      }
+    }
+  ],
+  "connections": {
+    "GET /cre/hitl-decision": {
+      "main": [
+        [
+          {
+            "node": "Fetch Reconciliation Line & Nonce",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Reconciliation Line & Nonce": {
+      "main": [
+        [
+          {
+            "node": "Recompute Expected HMAC-SHA256",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recompute Expected HMAC-SHA256": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC + 72h TTL + Unused Nonce",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC + 72h TTL + Unused Nonce": {
+      "main": [
+        [
+          {
+            "node": "Valid Sig, TTL & Unused Nonce?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Sig, TTL & Unused Nonce?": {
+      "main": [
+        [
+          {
+            "node": "Consume Single-Use Nonce",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 403 Invalid/Expired Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consume Single-Use Nonce": {
+      "main": [
+        [
+          {
+            "node": "Route Asset Manager Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Asset Manager Decision": {
+      "main": [
+        [
+          {
+            "node": "Approve -> Deliver Statement PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hold -> Set ON_HOLD_DISPUTE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recalculate -> Run Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve -> Deliver Statement PDF": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OK Decision HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hold -> Set ON_HOLD_DISPUTE": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OK Decision HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recalculate -> Run Engine": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OK Decision HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/New_York",
+    "errorWorkflow": "__REF_ERROR_DLQ_ID__"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "cre-ops"
+    },
+    {
+      "name": "hitl"
+    },
+    {
+      "name": "webhook"
+    }
+  ]
+}

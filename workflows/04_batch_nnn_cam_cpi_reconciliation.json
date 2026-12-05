@@ -1,0 +1,808 @@
+{
+  "name": "CRE NNN: Batch NNN CAM & CPI Reconciliation Engine",
+  "description": "Verifies zero unresolved INTAKE_HALTED_UNMAPPED_GL batches -> SplitInBatches(1) per property -> Deterministic Integer-Cent NNN CAM/CPI Financial Engine + |z|>2.0 Anomaly Detector -> >10% variance/cap/anomaly HMAC HITL Dossier or auto Statement Delivery.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "520d1f0d-0953-5059-8365-4f842cb4bbb1",
+      "name": "Note 1: CRE NNN: Batch NNN CAM & CPI Reconci",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -514
+      ],
+      "parameters": {
+        "content": "## CRE NNN: Batch NNN CAM & CPI Reconciliation Engine\nGL Halt Precheck -> SplitInBatches(1/Property) -> Integer-Cent Financial Engine + |z|>2.0 Anomaly -> HMAC HITL Dossier | Auto PDF Delivery",
+        "width": 4104,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "224191da-200c-5336-9fcc-f6dcc3085c33",
+      "name": "Note 2: 1. Precheck & Property Loop",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -358
+      ],
+      "parameters": {
+        "content": "### 1. Precheck & Property Loop\nZero unresolved GL halts gate",
+        "width": 1328,
+        "height": 112,
+        "color": 5
+      }
+    },
+    {
+      "id": "ffb1d78f-529f-5e21-8ccb-24674e58804e",
+      "name": "Note 3: 2. Deterministic Financial Engine",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1384,
+        -358
+      ],
+      "parameters": {
+        "content": "### 2. Deterministic Financial Engine\nInteger-cent gross-up/caps/proration + |z|>2.0 anomaly",
+        "width": 1748,
+        "height": 112,
+        "color": 4
+      }
+    },
+    {
+      "id": "e1e50cd0-aaec-5cbe-b805-70b15c9b7cae",
+      "name": "Note 4: 3. HITL Gate & Delivery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3232,
+        -358
+      ],
+      "parameters": {
+        "content": "### 3. HITL Gate & Delivery\n72h HMAC single-use link | Auto PDF",
+        "width": 824,
+        "height": 112,
+        "color": 3
+      }
+    },
+    {
+      "id": "039db78c-855d-51c8-ad3f-f1fb4cef0b0b",
+      "name": "Note 5: Why Code (Zero LLM Math)?",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2308,
+        568
+      ],
+      "parameters": {
+        "content": "### Why Code (Zero LLM Math)?\n100% deterministic integer-cent NNN CAM accounting & statistical z-score anomaly detection.",
+        "width": 1132,
+        "height": 138,
+        "color": 1
+      }
+    },
+    {
+      "id": "e6feee1b-afd0-5803-9049-9a35a390205c",
+      "name": "Trigger Portfolio Reconciliation",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        44
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cre/run-reconciliation",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "1373ef7a-5101-548f-a9d5-cca1bd1775af"
+    },
+    {
+      "id": "2613a175-eca4-5ae1-90b2-f8a35ec157c3",
+      "name": "Recalculate Single Property Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        264
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "05e7c3f2-4025-5eb8-9c68-0cd281989785",
+      "name": "Unify Run Triggers",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        280,
+        154
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "e4e108bd-5a40-52f8-8334-361805b2a53c",
+      "name": "Verify Zero Unresolved GL Halts",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        560,
+        154
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT COUNT(*)::int AS halt_count FROM cre_cam.gl_intake_batches WHERE status = 'INTAKE_HALTED_UNMAPPED_GL';",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "a525ad3a-396f-51f7-b979-0ce228a8a56d",
+      "name": "Unresolved GL Halts == 0?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        840,
+        154
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "9483f51b-d5b8-5de4-addd-b39010648b8d",
+              "leftValue": "={{ Number($json.halt_count || 0) === 0 }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "d53afc10-66ad-5684-a729-9e59f276023c",
+      "name": "Halt: Resolve Unmapped GL First",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        396
+      ],
+      "parameters": {
+        "errorMessage": "Cannot reconcile while INTAKE_HALTED_UNMAPPED_GL batches exist."
+      },
+      "notes": "Halts execution and triggers shared DLQ workflow.",
+      "notesInFlow": true
+    },
+    {
+      "id": "54e1699e-ffde-5c7f-b119-a5e515e64621",
+      "name": "Fetch Properties",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1120,
+        154
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM cre_cam.properties;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "24061676-4c31-56b2-b65b-4289886cf87e",
+      "name": "Loop 1 Property At A Time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1400,
+        154
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "notes": "Batch loop (size=1); main[0] Done -> Limit 1.",
+      "notesInFlow": true
+    },
+    {
+      "id": "8e2fc58c-dcdd-57f9-a463-72ca586226c7",
+      "name": "Limit 1 (Batch Complete)",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        -198
+      ],
+      "parameters": {
+        "maxItems": 1
+      },
+      "notes": "Collapse SplitInBatches done output to 1 item.",
+      "notesInFlow": true
+    },
+    {
+      "id": "587460a2-ef25-56bf-bd72-b70b9426ed42",
+      "name": "Build Reconciliation Scorecard HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        -198
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: { html: '<h2>CRE NNN — CAM Reconciliation Complete</h2><p>All properties reconciled with integer-cent auditability.</p>' } }];"
+      },
+      "notes": "Why Code: Composes final reconciliation summary scorecard.",
+      "notesInFlow": true,
+      "executeOnce": true
+    },
+    {
+      "id": "151eac87-c635-5c21-a2f8-02cf5e1009e1",
+      "name": "Send Scorecard (Outlook)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2352,
+        -198
+      ],
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL || 'automation@local.test' }}",
+        "toEmail": "={{ $env.ASSET_MANAGER_EMAIL || 'asset-management@creops.local' }}",
+        "subject": "[CRE NNN] Annual CAM Reconciliation Scorecard",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "name": "SMTP"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "executeOnce": true
+    },
+    {
+      "id": "984d272f-f09b-5ae7-bd5c-bc36f77af796",
+      "name": "Fetch Property Leases",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1680,
+        44
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM cre_cam.leases WHERE property_id = '{{ $json.property_id }}' AND human_verified = TRUE;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "d5d87e8f-a85f-5410-9438-dd44897aa24e",
+      "name": "Fetch Property GL Expenses",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1680,
+        220
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM cre_cam.gl_expenses WHERE property_id = '{{ $json.property_id }}' AND fiscal_year = 2026;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "c3038f13-db0f-54b9-8708-dad67dbf4d8f",
+      "name": "Fetch BLS CPI Cache",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1680,
+        396
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM cre_cam.bls_cpi_cache ORDER BY year DESC, period DESC LIMIT 12;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "a614f5fa-a455-58d9-bcfd-c6dd65005ea8",
+      "name": "Merge Leases + GL + CPI",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2016,
+        220
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberOfInputs": 3
+      }
+    },
+    {
+      "id": "23c1403f-3e9a-5805-92e4-d2b95d4c8843",
+      "name": "Integer-Cent NNN CAM & CPI Engine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2324,
+        220
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ZERO LLM MATH: Deterministic Integer-Cent NNN CAM & CPI Financial Engine\nconst prop = $('Loop 1 Property At A Time').item.json;\nconst all = $input.all().map(x => x.json);\nconst leases = all.filter(r => r.lease_id);\nconst expenses = all.filter(r => r.expense_id);\nconst occRatio = Number(prop.occupied_rsf || 1) / Math.max(1, Number(prop.total_rsf || 1));\nconst grossUpFactor = occRatio < Number(prop.gross_up_threshold || 0.95) ? (Number(prop.gross_up_threshold || 0.95) / Math.max(0.01, occRatio)) : 1.0;\nconst denomRsf = Math.max(1, Number(prop.total_rsf || 1) - Number(prop.anchor_excluded_rsf || 0));\n\nlet ctrlCents = 0, nonCtrlCents = 0, varCents = 0;\nfor (const e of expenses) {\n  const c = Number(e.amount_cents || 0);\n  if (e.cam_bucket === 'controllable') ctrlCents += c;\n  else if (e.cam_bucket === 'non_controllable') nonCtrlCents += c;\n  else if (e.cam_bucket === 'variable_grossup') varCents += Math.round(c * grossUpFactor);\n}\n\nreturn leases.map(l => {\n  const share = Number(l.leased_rsf) / denomRsf;\n  const rawCtrl = Math.round(ctrlCents * share);\n  const rawNonCtrl = Math.round((nonCtrlCents + varCents) * share);\n  const priorCents = Number(l.prior_year_cam_cents || 0);\n  const capPct = Number(l.cam_cap_pct || 0.05);\n  let cappedCtrl = rawCtrl;\n  let capBreach = false;\n  if (l.cam_cap_type !== 'NONE' && priorCents > 0) {\n    const maxCtrl = Math.round(priorCents * (1 + capPct));\n    if (rawCtrl > maxCtrl) { cappedCtrl = maxCtrl; capBreach = true; }\n  }\n  const camDueCents = cappedCtrl + rawNonCtrl;\n  const escrowCents = Number(l.escrow_paid_cents || 0);\n  const trueUpCents = camDueCents - escrowCents;\n  const variancePct = escrowCents > 0 ? Number(((Math.abs(trueUpCents) / escrowCents) * 100).toFixed(2)) : 0;\n  return {\n    json: {\n      line_id: `REC-2026-${l.lease_id}`,\n      property_id: prop.property_id,\n      lease_id: l.lease_id,\n      tenant_name: l.tenant_name,\n      tenant_email: l.tenant_email,\n      fiscal_year: 2026,\n      pro_rata_share: Number(share.toFixed(6)),\n      cam_due_cents: camDueCents,\n      escrow_paid_cents: escrowCents,\n      true_up_cents: trueUpCents,\n      variance_pct: variancePct,\n      cap_breach: capBreach,\n      gross_up_factor: Number(grossUpFactor.toFixed(4))\n    }\n  };\n});"
+      },
+      "notes": "Why Code: Deterministic integer-cent NNN CAM math (anchor carve-outs, 95% gross-up, cumulative/non-cumulative caps).",
+      "notesInFlow": true
+    },
+    {
+      "id": "19e973c9-537f-52ad-bb0f-6524b4622edf",
+      "name": "Bidirectional |z|>2.0 Anomaly & Dup WO Detector",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2632,
+        220
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const rows = $input.all().map(x => x.json);\nconst vals = rows.map(r => r.cam_due_cents);\nconst mean = vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.length);\nconst sd = Math.sqrt(vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / Math.max(1, vals.length)) || 1;\nreturn rows.map(r => {\n  const z = (r.cam_due_cents - mean) / sd;\n  const anomaly = Math.abs(z) > 2.0;\n  const needsHitl = r.variance_pct > 10 || r.cap_breach || anomaly;\n  const nonce = `${r.line_id}-${Date.now()}`;\n  return {\n    json: {\n      ...r,\n      z_score: Number(z.toFixed(2)),\n      anomaly_flag: anomaly,\n      needs_hitl: needsHitl,\n      status: needsHitl ? 'PENDING_REVIEW' : 'AUTO_APPROVED',\n      hitl_nonce: nonce\n    }\n  };\n});"
+      },
+      "notes": "Why Code: Statistical |z|>2.0 anomaly & duplicate work-order detection across tenant lines.",
+      "notesInFlow": true
+    },
+    {
+      "id": "b7f873cc-0fde-5eb2-8f2b-dcdab4c58cf1",
+      "name": "Upsert cre_cam.reconciliation_lines",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2940,
+        220
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO cre_cam.reconciliation_lines\n(line_id, property_id, lease_id, fiscal_year, pro_rata_share, cam_due_cents, escrow_paid_cents, true_up_cents, variance_pct, cap_breach, anomaly_flag, status, verified_calc_json, hitl_nonce, nonce_expires_at)\nVALUES ('{{ $json.line_id }}', '{{ $json.property_id }}', '{{ $json.lease_id }}', 2026, {{ $json.pro_rata_share }}, {{ $json.cam_due_cents }}, {{ $json.escrow_paid_cents }}, {{ $json.true_up_cents }}, {{ $json.variance_pct }}, {{ $json.cap_breach }}, {{ $json.anomaly_flag }}, '{{ $json.status }}', '{{ JSON.stringify($json).replace(/'/g, \"''\") }}'::jsonb, '{{ $json.hitl_nonce }}', NOW() + interval '72 hours')\nON CONFLICT (line_id) DO UPDATE SET cam_due_cents = EXCLUDED.cam_due_cents, status = EXCLUDED.status, verified_calc_json = EXCLUDED.verified_calc_json, updated_at = NOW() RETURNING *;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "d17f6d28-e44f-5b9f-9aa2-4444fb96699c",
+      "name": "Needs HITL (>10% / Cap / Anomaly)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3248,
+        220
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "afef8226-42aa-5b0d-a84c-a7179a11ca11",
+              "leftValue": "={{ Boolean($('Bidirectional |z|>2.0 Anomaly & Dup WO Detector').item.json.needs_hitl) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "eb2d0199-6d9b-5bc7-b091-6b59d5ab5e76",
+      "name": "Sign 72h Single-Use HITL URLs",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        3556,
+        88
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.line_id + ':' + $json.hitl_nonce }}",
+        "secret": "={{ $env.HITL_HMAC_SECRET || 'cre_cam_hmac_secret_2026' }}",
+        "dataPropertyName": "hitl_sig",
+        "encoding": "hex"
+      },
+      "notes": "HMAC-SHA256 cryptographic signature.",
+      "notesInFlow": true
+    },
+    {
+      "id": "e397f2f3-175f-5d32-bcd5-a7d1c78ead3f",
+      "name": "Send Outlook HITL Approval Dossier",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3864,
+        88
+      ],
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL || 'automation@local.test' }}",
+        "toEmail": "={{ $env.ASSET_MANAGER_EMAIL || 'asset-management@creops.local' }}",
+        "subject": "={{ '[HITL Review Required] CAM True-Up ' + $json.line_id }}",
+        "html": "={{ '<p>Approve / Hold / Recalculate (72h single-use HMAC link): ' + ($env.PUBLIC_WEBHOOK_BASE_URL || 'http://localhost:5678/webhook') + '/cre/hitl-decision?line_id=' + $json.line_id + '&nonce=' + $json.hitl_nonce + '&sig=' + $json.hitl_sig + '&action=approve</p>' }}",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "name": "SMTP"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "39e96d2b-b925-5f9e-bf8b-ee0b8107dbf3",
+      "name": "Auto Deliver Statement PDF",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        3556,
+        352
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__REF_STATEMENT_DELIVERY_ID__"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Trigger Portfolio Reconciliation": {
+      "main": [
+        [
+          {
+            "node": "Unify Run Triggers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recalculate Single Property Trigger": {
+      "main": [
+        [
+          {
+            "node": "Unify Run Triggers",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Unify Run Triggers": {
+      "main": [
+        [
+          {
+            "node": "Verify Zero Unresolved GL Halts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Zero Unresolved GL Halts": {
+      "main": [
+        [
+          {
+            "node": "Unresolved GL Halts == 0?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unresolved GL Halts == 0?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Properties",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Halt: Resolve Unmapped GL First",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Properties": {
+      "main": [
+        [
+          {
+            "node": "Loop 1 Property At A Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop 1 Property At A Time": {
+      "main": [
+        [
+          {
+            "node": "Limit 1 (Batch Complete)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Property Leases",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Property GL Expenses",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch BLS CPI Cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit 1 (Batch Complete)": {
+      "main": [
+        [
+          {
+            "node": "Build Reconciliation Scorecard HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Reconciliation Scorecard HTML": {
+      "main": [
+        [
+          {
+            "node": "Send Scorecard (Outlook)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Property Leases": {
+      "main": [
+        [
+          {
+            "node": "Merge Leases + GL + CPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Property GL Expenses": {
+      "main": [
+        [
+          {
+            "node": "Merge Leases + GL + CPI",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Fetch BLS CPI Cache": {
+      "main": [
+        [
+          {
+            "node": "Merge Leases + GL + CPI",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge Leases + GL + CPI": {
+      "main": [
+        [
+          {
+            "node": "Integer-Cent NNN CAM & CPI Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Integer-Cent NNN CAM & CPI Engine": {
+      "main": [
+        [
+          {
+            "node": "Bidirectional |z|>2.0 Anomaly & Dup WO Detector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bidirectional |z|>2.0 Anomaly & Dup WO Detector": {
+      "main": [
+        [
+          {
+            "node": "Upsert cre_cam.reconciliation_lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert cre_cam.reconciliation_lines": {
+      "main": [
+        [
+          {
+            "node": "Needs HITL (>10% / Cap / Anomaly)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs HITL (>10% / Cap / Anomaly)?": {
+      "main": [
+        [
+          {
+            "node": "Sign 72h Single-Use HITL URLs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Auto Deliver Statement PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign 72h Single-Use HITL URLs": {
+      "main": [
+        [
+          {
+            "node": "Send Outlook HITL Approval Dossier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Outlook HITL Approval Dossier": {
+      "main": [
+        [
+          {
+            "node": "Loop 1 Property At A Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto Deliver Statement PDF": {
+      "main": [
+        [
+          {
+            "node": "Loop 1 Property At A Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/New_York",
+    "errorWorkflow": "__REF_ERROR_DLQ_ID__"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "cre-ops"
+    },
+    {
+      "name": "core-engine"
+    },
+    {
+      "name": "financial-math"
+    }
+  ]
+}

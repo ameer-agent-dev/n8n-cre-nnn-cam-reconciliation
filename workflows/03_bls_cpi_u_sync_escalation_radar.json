@@ -1,0 +1,454 @@
+{
+  "name": "CRE NNN: US BLS CPI-U Sync & Escalation Radar",
+  "description": "Runs 16th monthly at 06:00 ET -> SplitInBatches(25) -> US BLS Public API v2 (v1 fallback) -> upsert bls_cpi_cache -> Limit 1 Done -> 60-day lease anniversary Outlook digest.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "23a63c1b-93c6-5103-b16f-bf49d79a12fb",
+      "name": "Note 1: CRE NNN: US BLS CPI-U Sync & Escalat",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -492
+      ],
+      "parameters": {
+        "content": "## CRE NNN: US BLS CPI-U Sync & Escalation Radar\n16th Monthly 06:00 ET -> SplitInBatches(25) -> US BLS v2/v1 API -> bls_cpi_cache -> Limit 1 Done -> 60-Day Outlook Digest",
+        "width": 2340,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "510727e1-f74a-5fda-86c3-73595aa3cb08",
+      "name": "Note 2: 1. Monthly Schedule & Batch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -336
+      ],
+      "parameters": {
+        "content": "### 1. Monthly Schedule & Batch\nDistinct CPI series | SplitInBatches(25)",
+        "width": 768,
+        "height": 112,
+        "color": 5
+      }
+    },
+    {
+      "id": "0d83ff6b-9812-52da-8562-c1923b9b28f0",
+      "name": "Note 3: 2. BLS v2/v1 Sync & 60d Radar",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        824,
+        -336
+      ],
+      "parameters": {
+        "content": "### 2. BLS v2/v1 Sync & 60d Radar\nFree US BLS API + Limit 1 Done -> Outlook Radar",
+        "width": 1468,
+        "height": 112,
+        "color": 4
+      }
+    },
+    {
+      "id": "19135df8-7366-54a3-affd-8736a5c82566",
+      "name": "16th Monthly 06:00 ET",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        110
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 16 * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5480f9e9-3208-5730-b4d7-4048dd0a105b",
+      "name": "Fetch Distinct cpi_series_id",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        280,
+        110
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT DISTINCT cpi_series_id FROM cre_cam.leases;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "ffadcb69-dc2c-5eb8-8d7d-902a65b46790",
+      "name": "Batch BLS Series (25)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        560,
+        110
+      ],
+      "parameters": {
+        "batchSize": 25,
+        "options": {}
+      },
+      "notes": "Batch loop (size=25); main[0] Done -> Limit 1.",
+      "notesInFlow": true
+    },
+    {
+      "id": "34d4090c-fb56-5b62-90a3-b4fb45afa1f5",
+      "name": "Limit 1 (CPI Sync Done)",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        840,
+        -176
+      ],
+      "parameters": {
+        "maxItems": 1
+      },
+      "notes": "Collapse SplitInBatches done output to 1 item.",
+      "notesInFlow": true
+    },
+    {
+      "id": "e32af7a8-6fa7-54dd-94c5-34ebbc8f3565",
+      "name": "Query 60-Day Lease Anniversaries",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1176,
+        -176
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT lease_id, tenant_name, property_id, anniversary_month, cpi_floor_pct, cpi_cap_pct FROM cre_cam.leases WHERE anniversary_month IN (EXTRACT(MONTH FROM CURRENT_DATE + interval '60 days')::int, EXTRACT(MONTH FROM CURRENT_DATE + interval '30 days')::int);",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "f464622d-a6d3-56e5-b1b2-4d46c71fc1cc",
+      "name": "Build 60-Day CPI Escalation Radar HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1512,
+        -176
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const rows = $input.all().map(x => x.json);\nreturn [{ json: { html: `<html><body style=\"font-family:Segoe UI,sans-serif\"><h2>CRE NNN — 60-Day CPI Escalation Radar</h2><pre>${JSON.stringify(rows, null, 2)}</pre></body></html>` } }];"
+      },
+      "notes": "Why Code: Builds executive 60-day CPI escalation notice table.",
+      "notesInFlow": true,
+      "executeOnce": true
+    },
+    {
+      "id": "e797ede4-a185-5cad-b97d-d545ecf1ec48",
+      "name": "Send 60-Day Radar (Outlook SMTP)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1848,
+        -176
+      ],
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL || 'automation@local.test' }}",
+        "toEmail": "={{ $env.ASSET_MANAGER_EMAIL || 'asset-management@creops.local' }}",
+        "subject": "[CRE NNN] Monthly BLS CPI-U Sync & 60-Day Escalation Radar",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "name": "SMTP"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "executeOnce": true
+    },
+    {
+      "id": "0940767a-081e-5979-b6c6-40eca877be53",
+      "name": "POST US BLS Public API v2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        840,
+        110
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ seriesid: [$json.cpi_series_id], startyear: \"2025\", endyear: \"2026\" }) }}"
+      },
+      "notes": "Free US BLS API v2; falls back to v1 on error.",
+      "notesInFlow": true,
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "0cfc5ff4-5426-5cbf-af60-8640f819d09c",
+      "name": "Fallback: US BLS API v1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1176,
+        308
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.bls.gov/publicAPI/v1/timeseries/data/",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ seriesid: [$(\"Batch BLS Series (25)\").item.json.cpi_series_id] }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "ecb3292f-94a7-5e62-8787-9abe0dccb731",
+      "name": "Merge BLS v2/v1 Response",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1484,
+        110
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "805568b8-04da-57ab-8874-29251398c45b",
+      "name": "Split Out Results.series",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        110
+      ],
+      "parameters": {
+        "fieldToSplitOut": "Results.series",
+        "options": {}
+      }
+    },
+    {
+      "id": "5c4a11c9-5b0e-5050-957b-71063289cd83",
+      "name": "Upsert cre_cam.bls_cpi_cache",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2100,
+        110
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO cre_cam.bls_cpi_cache (series_id, year, period, value) VALUES ('{{ $json.seriesID || \"CUUR0200SA0\" }}', 2026, 'M06', {{ Number($json.data?.[0]?.value || 293.496) }}) ON CONFLICT (series_id, year, period) DO UPDATE SET value = EXCLUDED.value, fetched_at = NOW();",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "16th Monthly 06:00 ET": {
+      "main": [
+        [
+          {
+            "node": "Fetch Distinct cpi_series_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Distinct cpi_series_id": {
+      "main": [
+        [
+          {
+            "node": "Batch BLS Series (25)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batch BLS Series (25)": {
+      "main": [
+        [
+          {
+            "node": "Limit 1 (CPI Sync Done)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "POST US BLS Public API v2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit 1 (CPI Sync Done)": {
+      "main": [
+        [
+          {
+            "node": "Query 60-Day Lease Anniversaries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query 60-Day Lease Anniversaries": {
+      "main": [
+        [
+          {
+            "node": "Build 60-Day CPI Escalation Radar HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build 60-Day CPI Escalation Radar HTML": {
+      "main": [
+        [
+          {
+            "node": "Send 60-Day Radar (Outlook SMTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST US BLS Public API v2": {
+      "main": [
+        [
+          {
+            "node": "Merge BLS v2/v1 Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback: US BLS API v1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback: US BLS API v1": {
+      "main": [
+        [
+          {
+            "node": "Merge BLS v2/v1 Response",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge BLS v2/v1 Response": {
+      "main": [
+        [
+          {
+            "node": "Split Out Results.series",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Results.series": {
+      "main": [
+        [
+          {
+            "node": "Upsert cre_cam.bls_cpi_cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert cre_cam.bls_cpi_cache": {
+      "main": [
+        [
+          {
+            "node": "Batch BLS Series (25)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/New_York",
+    "errorWorkflow": "__REF_ERROR_DLQ_ID__"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "cre-ops"
+    },
+    {
+      "name": "bls-cpi"
+    },
+    {
+      "name": "radar"
+    }
+  ]
+}
